@@ -9,6 +9,7 @@ duraklar ve baglantilar icin ikişer ayrı txt mevcuttur. duraklar ve baglantila
   - BFS (en az duraklı rota)
 - `RAPOR.md`: Problem tanımı, Big-O zaman/bellek analizi, deney koşulları ve 100–50.000 duraklık performans sonuçları.
 - `performans_sonuclari.csv`: `main --deney` komutunun ham ölçümleri.
+- `arayuz.py`: Python + Tkinter masaüstü arayüzü. Aynı hash tablosu, graf ve algoritmalar Python ile yeniden kurulmuştur; rota bulma, yöntem ve arama karşılaştırması, durak bilgisi, bağlantı güncelleme/durak silme ve C deneyi sonuçları sekmelerde gösterilir.
 - `web/`: Aynı mantığın tarayıcıda çalışan arayüzü.
 
 ## Çalıştırma
@@ -18,5 +19,13 @@ gcc -std=c99 -O2 -Wall -o main main.c
 ./main            # etkileşimli menü
 ./main --deney    # performans deneyi
 ```
+
+Masaüstü arayüzü (ek kütüphane gerekmez, Python 3.8+):
+
+```
+python arayuz.py
+```
+
+Windows'ta `arayuz.py` dosyasına çift tıklamak da yeterlidir.
 
 CLion'da klasörü açmak yeterlidir. `CMakeLists.txt` veri dosyalarını derleme klasörüne kopyalar.
