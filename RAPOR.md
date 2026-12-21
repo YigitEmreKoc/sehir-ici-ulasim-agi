@@ -1,5 +1,21 @@
 # Şehir İçi Toplu Taşıma Ağı — Proje Raporu
 
+| | |
+|---|---|
+| Kurum | Gazi Üniversitesi Teknoloji Fakültesi, Bilgisayar Mühendisliği Bölümü |
+| Ders | BMT317 – Algoritmalar |
+| Dönem | 2026-2027 |
+| Öğretim elemanı | Doç. Dr. Adem Tekerek |
+| Programlama dili | C (C99); arayüzler Python 3 + Tkinter ve HTML/JavaScript |
+
+**Proje grubu**
+
+| Ad Soyad | Öğrenci No |
+|---|---|
+| ........................ | ............ |
+| ........................ | ............ |
+| ........................ | ............ |
+
 BMT317 Algoritmalar dönem projesi. Bu rapordaki tüm ölçümler `main.exe --deney` komutunun çıktısıdır. Ham sonuçlar `performans_sonuclari.csv` dosyasındadır.
 
 ## 1. Problem tanımı
@@ -143,16 +159,78 @@ Teorik karmaşıklık aynı olsa da sabit çarpanlar ve önbellek dostu veri dü
 
 Algoritmaların ek belleği O(V) veya O(V+E)'dir. İndeksli Dijkstra'nın heap'i en fazla E+1 eleman tutar.
 
-## 7. Koddaki düzeltmeler
+## 7. Hazır fonksiyonlar ve gerekçeleri
+
+Projedeki bütün algoritmalar ve veri yapıları elle kodlanmıştır: hash tablosu ve hash fonksiyonları, komşuluk listeli graf, min-heap, yığın, Dijkstra'nın üç sürümü, Bellman-Ford, BFS kuyruğu ve doğrusal arama. Standart kütüphaneden yalnızca algoritmanın parçası olmayan, dil düzeyindeki işler için fonksiyon kullanılmıştır. `qsort`, `bsearch` veya hazır bir öncelikli kuyruk kullanılmamıştır.
+
+**C (`main.c`)**
+
+| Fonksiyon | Nerede | Gerekçe |
+|---|---|---|
+| `malloc`, `calloc`, `realloc`, `free` | Durak, kenar, yığın düğümleri; dizi indeksi; büyüyen heap | Dinamik bellek C'de yalnızca bu fonksiyonlarla alınabilir. `calloc` ziyaret dizilerini sıfırlı açar. `realloc` heap'in gerektikçe büyümesini sağlar. |
+| `strncpy`, `snprintf` | Durak adı, kimlik ve hat adı kopyalama | Dosyadan ya da kullanıcıdan gelen metin hedef diziden uzun olabilir. Bu fonksiyonlar uzunluğu sınırlar ve taşmayı önler. |
+| `strcpy` | Heap, yığın ve Dijkstra içinde kimlik kopyalama | Kaynak her zaman aynı boyutlu, zaten sınırlanmış bir alandır (`id[20]` → `durak_id[20]`). Taşma olamaz, ek uzunluk kontrolü gereksizdir. |
+| `strcmp` | Zincirde durak arama, kenar bulma | Kimlik karşılaştırması. Hash tablosunun kendisi (indeks hesabı, zincirde ilerleme) elle yazılmıştır. |
+| `fopen`, `fgets`, `strtok`, `atoi` | `duraklar.txt`, `baglantilar.txt` okuma | Virgülle ayrılmış satırları ayrıştırmak. Algoritmik bir işlev taşımaz. |
+| `printf`, `fprintf`, `scanf` | Menü, rapor çıktısı, CSV yazma | Giriş/çıkış. Girişler uzunluk sınırlı okunur (`%19s`). |
+| `QueryPerformanceCounter` / `clock_gettime` | `zaman_ms()` | Mikrosaniye çözünürlüklü süre ölçümü. `clock()` Windows'ta yaklaşık 1 ms çözünürlüklüdür ve küçük grafları ölçemez. |
+
+Rastgele graf üretiminde `rand()` yerine elle yazılmış xorshift32 üreteci kullanılmıştır. Windows'ta `RAND_MAX` 32.767 olduğu için `rand()` 50.000 durağı kapsayamaz. Sabit tohum deneyin tekrarlanabilir olmasını da sağlar.
+
+**Python (`arayuz.py`)**
+
+| Hazır yapı | Gerekçe |
+|---|---|
+| `collections.deque` | BFS kuyruğu. Python listesinin baştan silmesi O(n) olduğu için O(1) `popleft` gerekir. Kuyruğun mantığı (görülen kümesi, önceki-düğüm kaydı) elle yazılmıştır. |
+| `dict`, `set` | Dijkstra ve Bellman-Ford'da mesafe ve kesinleşmiş durak tutmak. Durak *araması* ise elle yazılan `HashTablosu` sınıfıyla yapılır. |
+| `tkinter` | Pencere, sekme, tablo ve harita çizimi. |
+| `time.perf_counter`, `random.Random(42)` | Süre ölçümü ve tekrarlanabilir rastgele arama listesi. |
+
+Python sürümünde `heapq` kullanılmamış, C'deki min-heap `MinHeap` sınıfı olarak yeniden yazılmıştır.
+
+## 8. Kullanıcı arayüzleri
+
+Algoritmalar C'de çalışır. Sunumda ve kullanımda kolaylık için aynı veri yapıları ve algoritmalar iki arayüzde daha kurulmuştur. Üç uygulama da aynı veri dosyalarını kullanır ve aynı sonucu verir.
+
+| Uygulama | Çalıştırma | İçerik |
+|---|---|---|
+| `main.c` (konsol) | `./main` | Menülü uygulama ve `--deney` ile performans deneyi. Rapordaki ölçümlerin kaynağıdır. |
+| `arayuz.py` (masaüstü) | `python arayuz.py` veya dosyaya çift tıklama | Python 3 + Tkinter. Ek kütüphane gerekmez. |
+| `web/index.html` (tarayıcı) | Dosyayı tarayıcıda açma (10.000 duraklık veri için `npx serve web` ile yerel sunucu) | HTML/CSS/JavaScript. Telefonda da çalışır. |
+
+Masaüstü arayüzünün sekmeleri:
+
+- **Rota.** Başlangıç, hedef ve yöntem seçilir. Toplam süre, durak ve aktarma sayısı, adım adım rota ve hesaplama süresi gösterilir. Sağdaki haritada rota hat renkleriyle çizilir. 10.000 duraklık ağda yalnızca rota üzerindeki duraklar gösterilir.
+- **Analiz.** Dört rota yöntemi aynı sorguda yan yana çalıştırılır: süre, durak sayısı, ms ve BFS'nin optimal süreden farkı. Durak arama bölümünde 1.000 rastgele kimlik doğrusal arama, djb2 ve karakter toplamı hash'iyle aranır: arama başına süre, ortalama karşılaştırma sayısı, dolu kova ve en uzun zincir.
+- **Durak.** Durağın djb2 hash indeksi, kovasındaki durak sayısı, geçen hatlar ve giden/gelen bağlantılar.
+- **Düzenle.** Bağlantı süresi güncelleme (sıfır veya negatif süre reddedilir), durak silme (gelen ve giden bütün kenarlarla), veriyi sıfırlama ve işlem geçmişi.
+- **C Deneyi.** `performans_sonuclari.csv` dosyasındaki ölçüm tablosu.
+
+Üst çubuktan gerçek Ankara verisi (5 durak) ile büyük veri (10.000 durak, 30.000 bağlantı) arasında geçilir.
+
+**Doğrulama.** Python uygulaması C programıyla aynı sonuçları verir:
+
+| Sorgu | C | Python |
+|---|---|---|
+| Gerçek veri D1 → D5 (Dijkstra / Bellman-Ford / BFS) | 25 / 25 / 34 dk | 25 / 25 / 34 dk |
+| D2→D3 Ankaray 20 dk yapıldıktan sonra D1 → D5 | 34 dk | 34 dk |
+| D3 silindikten sonra D1 → D5 | bağlantı yok | bağlantı yok |
+| Büyük veri D1 → D500 (Dijkstra / BFS) | 165 / 172 dk | 165 / 172 dk |
+| `djb2("D3")` | 9747 | 9747 |
+
+Python'da 10.000 durakta ölçülen süreler (D1 → D500): Dijkstra + min-heap 36 ms, Bellman-Ford 122 ms (11 turda yakınsar), BFS 3 ms. Durak aramada arama başına doğrusal arama 304 µs, karakter toplamı hash'i 13,5 µs (en uzun zincir 615), djb2 4,2 µs (en uzun zincir 2). Bu tek sorgunun süreleri, C deneyinin 10.000 duraktaki ortalamalarından yorumlanan dil nedeniyle yaklaşık 20–350 kat yüksektir (C: indeksli Dijkstra 0,26 ms, Bellman-Ford 0,57 ms, BFS 0,06 ms, djb2 araması 0,012 µs). Sıralama C'deki indeksli Dijkstra ile aynıdır: BFS en hızlı, ardından Dijkstra, en yavaş Bellman-Ford; arama tarafında djb2 < karakter toplamı < doğrusal. Dizi tabanlı O(V²) Dijkstra, Python'da 10.000 durakta çok yavaş olduğu için yalnızca 3.000 durağa kadar çalıştırılır. Büyük boyutlar için C ölçümleri geçerlidir. Rapordaki bütün performans sonuçları C programından alınmıştır.
+
+## 9. Koddaki düzeltmeler
 
 - Hash fonksiyonu djb2 ile değiştirildi. Eski fonksiyon karşılaştırma için `hash_toplam` adıyla duruyor. Tablo boyutu 50.021'e (asal) çıkarıldı.
 - Min-heap sabit `heap[100000]` yerine gerektikçe büyüyen dizi oldu.
-- `strcpy` yerine sınırlı `strncpy`/`snprintf` kullanıldı. Uzun durak adları artık taşma yapmaz.
+- Dışarıdan gelen metinler için `strcpy` yerine sınırlı `strncpy`/`snprintf` kullanıldı. Uzun durak adları artık taşma yapmaz.
+- IDE'lerin Run penceresinde menünün görünmemesi giderildi (`setvbuf` ile çıktı tamponlaması kapatıldı).
 - Menüde harf girilince oluşan sonsuz döngü giderildi. `scanf` girişleri uzunluk sınırlı.
 - Negatif veya sıfır süre güncellemesi reddedilir, çünkü Dijkstra negatif olmayan ağırlık ister.
 - Dosya açılamazsa uyarı verilir.
 
-## 8. Çalıştırma
+## 10. Çalıştırma
 
 ```
 gcc -std=c99 -O2 -Wall -o main main.c
