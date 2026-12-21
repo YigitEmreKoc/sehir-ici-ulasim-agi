@@ -1000,6 +1000,10 @@ int sayi_oku(int* x) {
 }
 
 int main(int argc, char** argv) {
+    // Çıktı tamponlamasını kapat: CLion gibi IDE'lerin Run penceresinde stdout terminal değildir,
+    // printf çıktısı tamponda bekler ve menü ekrana gelmez.
+    setvbuf(stdout, NULL, _IONBF, 0);
+
     for(int i = 0; i < TABLE_SIZE; i++) durak_tablosu[i] = NULL;
 
     // Komut satırından: ./main --deney  -> yalnızca performans deneyini çalıştırır
